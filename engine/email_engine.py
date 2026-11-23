@@ -240,3 +240,70 @@ class EmailAutomationEngine:
             "triage": triage,
             "draft_reply": draft_str if draft_str else raw_text
         }
+
+    def generate_otp_email(
+        self,
+        recipient_email: str,
+        purpose: str = "Video Call Login Verification",
+        temperature: float = 0.4
+    ) -> Dict[str, Any]:
+        """
+        1. Generates a secure 6-digit OTP passcode.
+        2. Prompts the SLM to draft a context-aware, security-conscious email.
+        3. Returns the OTP code, subject, and professional body.
+        """
+        import secrets
+        otp_code = str(secrets.randbelow(900000) + 100000)
+        subject = f"Your AuraCall Verification Code: {otp_code}"
+
+        user_name = recipient_email.split("@")[0].replace(".", " ").title()
+
+        body = ""
+        if self.use_ollama:
+            try:
+                system_prompt = (
+                    "You are the security and authentication notification agent for AuraCall Live Video Calling. "
+                    "Write a friendly, highly professional, and polished email delivering a one-time verification passcode (OTP). "
+                    "Make sure to clearly display the OTP code, state that it is valid for 5 minutes, and advise the user not to share it. "
+                    "Keep the tone clean, polite, and reassuring."
+                )
+                user_prompt = (
+                    f"Recipient Name: {user_name}\n"
+                    f"Recipient Email: {recipient_email}\n"
+                    f"Purpose: {purpose}\n"
+                    f"Verification OTP Code: {otp_code}\n\n"
+                    "Draft the complete email letter:"
+                )
+                payload = {
+                    "model": self.model_name,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt}
+                    ],
+                    "options": {"temperature": temperature, "num_predict": 256},
+                    "stream": False
+                }
+                res = requests.post(OLLAMA_API_URL, json=payload, timeout=20.0)
+                if res.status_code == 200:
+                    body = res.json().get("message", {}).get("content", "").strip()
+            except Exception as e:
+                print(f"Ollama generation fallback for OTP: {e}")
+
+        # High-standard fallback if SLM generation is offline or empty
+        if not body or len(body) < 30:
+            body = (
+                f"Dear {user_name},\n\n"
+                f"We received a request to access your AuraCall account for {purpose}.\n\n"
+                f"Your one-time verification passcode is:\n\n"
+                f"  {otp_code}\n\n"
+                f"This code will expire in 5 minutes for your security. Please do not share this code with anyone.\n\n"
+                f"If you did not request this login, you can safely disregard this email.\n\n"
+                f"Best regards,\n"
+                f"AuraCall Security & Authentication Team"
+            )
+
+        return {
+            "otp": otp_code,
+            "subject": subject,
+            "body": body
+        }

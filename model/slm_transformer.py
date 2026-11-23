@@ -157,7 +157,7 @@ class EmailSLM(nn.Module):
             loss = F.cross_entropy(
                 shift_logits.view(-1, shift_logits.size(-1)),
                 shift_targets.view(-1),
-                ignore_index=0 # pad_id
+                ignore_index=-100
             )
 
         return logits, loss

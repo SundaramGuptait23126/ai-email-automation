@@ -1,0 +1,36 @@
+# Git and Version Control
+.git
+.gitignore
+.github
+
+# Secrets and OAuth credentials (never bake into Docker image!)
+token.json
+credentials.json
+.env
+.env.*
+secrets/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+test-reports/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Model checkpoints (large binary weights: mount as volume or download on startup)
+checkpoints/*.pt
+
+# Temporary & OS files
+.DS_Store
+Thumbs.db
+*.log
+scratch/

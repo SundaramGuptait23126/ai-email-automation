@@ -91,8 +91,13 @@ def get_gmail_service():
     # 3. Refresh or authenticate from credentials.json
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
+            try:
+                creds.refresh(Request())
+            except Exception as refresh_err:
+                print(f"⚠️ Google token refresh failed ({refresh_err}). Token expired. Launching re-authentication...")
+                creds = None
+
+        if not creds or not creds.valid:
             creds_file = resolve_secret_file("credentials.json")
             if not creds_file:
                 raise FileNotFoundError(
@@ -293,6 +298,30 @@ def send_reply(service, email_info, raw_reply_text, auto_send=True):
         draft = service.users().drafts().create(userId="me", body={"message": body_payload}).execute()
         print(f"📝 [DRAFT CREATED] Saved formatted draft for: {email_info['sender']}")
         return draft
+
+
+def send_direct_email(service, recipient_email, subject, raw_body_text):
+    """
+    Sends a standalone email directly to a recipient (e.g. OTP verification).
+    Uses professional typography, HTML styling, and plain-text fallback.
+    """
+    plain_text, html_text = format_professional_email(raw_body_text)
+
+    message = MIMEMultipart("alternative")
+    message["to"] = recipient_email
+    message["subject"] = subject
+
+    part1 = MIMEText(plain_text, "plain", "utf-8")
+    part2 = MIMEText(html_text, "html", "utf-8")
+    message.attach(part1)
+    message.attach(part2)
+
+    raw = base64.urlsafe_b64encode(message.as_bytes()).decode("utf-8")
+    body_payload = {"raw": raw}
+
+    sent = service.users().messages().send(userId="me", body=body_payload).execute()
+    print(f"🚀 [OTP-SENT] Verification email delivered to: {recipient_email}")
+    return sent
 
 
 def process_inbox(service, engine, label_id, bot_start_time=None):
