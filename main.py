@@ -301,7 +301,7 @@ def api_generate_and_send_otp(req: GenerateOtpRequest):
 def api_send_mail(req: SendOtpMailRequest):
     """Fallback endpoint when OTP is pre-generated and needs to be formatted and sent by SLM."""
     try:
-               email_subject = f"Your AppiTrip Verification Code: {req.otpCode}"
+        email_subject = f"Your AppiTrip Verification Code: {req.otpCode}"
         user_email = req.recipientEmail.strip()
 
         email_content = (
