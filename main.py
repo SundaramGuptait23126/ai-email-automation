@@ -301,18 +301,18 @@ def api_generate_and_send_otp(req: GenerateOtpRequest):
 def api_send_mail(req: SendOtpMailRequest):
     """Fallback endpoint when OTP is pre-generated and needs to be formatted and sent by SLM."""
     try:
-        email_subject = f"Your AuraCall Verification Code: {req.otpCode}"
-        user_name = req.recipientEmail.split("@")[0].replace(".", " ").title()
-        
+               email_subject = f"Your AppiTrip Verification Code: {req.otpCode}"
+        user_email = req.recipientEmail.strip()
+
         email_content = (
-            f"Dear {user_name},\n\n"
+            f"Dear {user_email},\n\n"
             f"You requested access for: {req.purpose}.\n\n"
             f"Your one-time verification passcode (OTP) is:\n\n"
             f"  {req.otpCode}\n\n"
             f"This code will expire in 5 minutes for your security. Please do not share this code with anyone.\n\n"
             f"If you did not initiate this request, please disregard this email.\n\n"
             f"Best regards,\n"
-            f"AuraCall Security & Authentication Team"
+            f"AppiTrip Security & Authentication Team"
         )
 
         import gmail_automation
