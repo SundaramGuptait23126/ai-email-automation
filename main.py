@@ -102,6 +102,13 @@ class SendOtpMailRequest(BaseModel):
     purpose: Optional[str] = "Video Call Login Verification"
 
 
+class SendCustomMailRequest(BaseModel):
+    recipientEmail: str
+    subject: str
+    body: str
+    htmlBody: Optional[str] = None
+
+
 # Helper to locate secret files across Local and Cloud (Render /etc/secrets)
 def resolve_secret_file(filename: str) -> Optional[Path]:
     """Finds a secret file either in PROJECT_ROOT, Render /etc/secrets, or env vars."""
@@ -330,6 +337,25 @@ def api_send_mail(req: SendOtpMailRequest):
         }
     except Exception as e:
         print(f"❌ Error during mail delivery: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/mail/send")
+def api_send_custom_mail(req: SendCustomMailRequest):
+    """Send transactional emails such as AppiTrip booking confirmation vouchers."""
+    try:
+        import gmail_automation
+        service = gmail_automation.get_gmail_service()
+        gmail_automation.send_direct_email(
+            service=service,
+            recipient_email=req.recipientEmail,
+            subject=req.subject,
+            raw_body_text=req.body,
+            html_body=req.htmlBody
+        )
+        return {"success": True, "recipient": req.recipientEmail}
+    except Exception as e:
+        print(f"❌ Error during booking mail delivery: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

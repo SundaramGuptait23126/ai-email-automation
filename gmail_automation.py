@@ -300,12 +300,15 @@ def send_reply(service, email_info, raw_reply_text, auto_send=True):
         return draft
 
 
-def send_direct_email(service, recipient_email, subject, raw_body_text):
+def send_direct_email(service, recipient_email, subject, raw_body_text, html_body=None):
     """
-    Sends a standalone email directly to a recipient (e.g. OTP verification).
+    Sends a standalone email directly to a recipient (e.g. OTP verification or booking voucher).
     Uses professional typography, HTML styling, and plain-text fallback.
     """
-    plain_text, html_text = format_professional_email(raw_body_text)
+    plain_text, default_html = format_professional_email(raw_body_text)
+    if html_body:
+        plain_text = raw_body_text
+    html_text = html_body or default_html
 
     message = MIMEMultipart("alternative")
     message["to"] = recipient_email
